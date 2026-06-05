@@ -17,7 +17,7 @@ Create PDF file includes structure and files of a specific folder
 
 ----------------
 2. Build docker environment:
-- create folder "backend" in source root.
+- ensure "backend" folder can be modified with permission of user ID 1000
 - docker compose -f docker-compose.dev.yml up -d --build
 
 ----------------
