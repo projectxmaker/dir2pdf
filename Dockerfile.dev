@@ -1,0 +1,8 @@
+FROM python:3.13-slim
+
+# Cài đặt gói font DejaVu đầy đủ (Đã loại bỏ cờ --no-rules lỗi)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    fonts-dejavu \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app

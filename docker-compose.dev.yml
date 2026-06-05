@@ -1,0 +1,29 @@
+name: dir2pdf-app
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: dir2pdf_app_core
+    user: "${UID}:${GID}"
+    env_file:
+      - .env
+    working_dir: /app
+    volumes:
+      - ./backend:/app
+      - /home/bee-boi/shopify-expert-app:/input_dir
+    stdin_open: true
+    tty: true
+    # Đoạn script tự động kiểm tra và thiết lập môi trường ảo lúc khởi động:
+    command: >
+      bash -c "
+      if [ ! -d '.venv' ]; then
+        echo '--- Đang khởi tạo môi trường ảo lần đầu... ---' &&
+        python3 -m venv .venv;
+      fi &&
+      source .venv/bin/activate &&
+      echo '--- Đang kiểm tra/cài đặt thư viện reportlab... ---' &&
+      pip install --no-cache-dir reportlab &&
+      echo '=== MÔI TRƯỜNG ĐÃ SẴN SÀNG ===' &&
+      bash"

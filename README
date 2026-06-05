@@ -1,0 +1,39 @@
+Create PDF file includes structure and files of a specific folder
+
+----------------
+- docker image python:3.13-slim
+- python3
+- reportlab
+- venv
+- fonts-dejavu
+
+----------------
+1. Configuration:
+- .evn:
++ define default user & user group 1000
+
+- target folder path:
++ open docker-compose.dev.yml: replace "/home/bee-boi/shopify-expert-app" with your target folder path
+
+----------------
+2. Build docker environment:
+- create folder "backend" in source root.
+- docker compose -f docker-compose.dev.yml up -d --build
+
+----------------
+3. Usage:
+3.1. create pdf file with all files inside target folder path:
+- docker exec -it dir2pdf_app_core .venv/bin/python3 dir2pdf /input_dir pdf_file_name.pdf
+
+3.2. create pdf file with all files inside target folder path excluding some folders/file:
+- docker exec -it dir2pdf_app_core .venv/bin/python3 dir2pdf /input_dir pdf_file_name.pdf -e node_modules .shopify package-lock.json
+
+
+-----------------
+4. Tools
+- dir2pdf.sh can be used as bash script:
++ chmod +x dir2pdf.sh
++ sudo ln -s dir2pdf.sh /usr/local/bin/dir2pdf
+
+- run dir2pdf.sh
++ dir2pdf.sh pdf_file_name.pdf
