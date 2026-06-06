@@ -2,6 +2,7 @@
 import os
 import sys
 import argparse
+import unicodedata
 from reportlab.lib.pagesizes import letter
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Preformatted
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -14,20 +15,26 @@ FONT_BOLD = 'Helvetica-Bold'
 FONT_MONO = 'Courier'
 
 try:
-    # 1. Đăng ký Font Sans-Serif cho Tiêu đề (Đẹp và dễ đọc hơn)
-    pdfmetrics.registerFont(TTFont('DejaVuSans', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'))
-    pdfmetrics.registerFont(TTFont('DejaVuSans-Bold', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'))
-    pdfmetrics.registerFontFamily('DejaVuSans', normal='DejaVuSans', bold='DejaVuSans-Bold')
-    FONT_REGULAR = 'DejaVuSans'
-    FONT_BOLD = 'DejaVuSans-Bold'
+    # 1. Đăng ký Font Sans-Serif Liberation cho Tiêu đề
+    pdfmetrics.registerFont(TTFont('LiberationSans', '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf'))
+    pdfmetrics.registerFont(TTFont('LiberationSans-Bold', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'))
+    pdfmetrics.registerFontFamily('LiberationSans', normal='LiberationSans', bold='LiberationSans-Bold')
+    FONT_REGULAR = 'LiberationSans'
+    FONT_BOLD = 'LiberationSans-Bold'
     
-    # 2. Đăng ký Font Monospace cho Cấu trúc cây & Nội dung file
-    pdfmetrics.registerFont(TTFont('DejaVuSansMono', '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf'))
-    pdfmetrics.registerFont(TTFont('DejaVuSansMono-Bold', '/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf'))
-    pdfmetrics.registerFontFamily('DejaVuSansMono', normal='DejaVuSansMono', bold='DejaVuSansMono-Bold')
-    FONT_MONO = 'DejaVuSansMono'
+    # 2. Đăng ký Font Monospace Liberation cho Cấu trúc cây & Nội dung file
+    pdfmetrics.registerFont(TTFont('LiberationMono', '/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf'))
+    pdfmetrics.registerFont(TTFont('LiberationMono-Bold', '/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf'))
+    pdfmetrics.registerFontFamily('LiberationMono', normal='LiberationMono', bold='LiberationMono-Bold')
+    FONT_MONO = 'LiberationMono'
 except Exception as e:
     print(f"⚠️ Cảnh báo cấu hình font: {e}. Đang dùng font mặc định.")
+
+def safe_nfc(text):
+    """Chuẩn hóa chuỗi về dạng NFC giúp ReportLab nhận diện chính xác dấu Tiếng Việt"""
+    if isinstance(text, str):
+        return unicodedata.normalize('NFC', text)
+    return text
 
 def generate_tree(dir_path, exclude_names, exclude_paths, prefix=""):
     """Hàm sinh cấu trúc cây thư mục tương tự lệnh 'tree' có hỗ trợ loại trừ"""
@@ -114,16 +121,16 @@ def create_pdf(input_dir, output_pdf, exclude_names, exclude_paths):
     )
 
     # === PHẦN 1: SƠ ĐỒ CẤU TRÚC THƯ MỤC ===
-    story.append(Paragraph("=== PHẦN 1: CẤU TRÚC THƯ MỤC ===", title_style))
+    story.append(Paragraph(safe_nfc("=== PHẦN 1: CẤU TRÚC THƯ MỤC ==="), title_style))
     story.append(Spacer(1, 10))
     
     tree_lines = generate_tree(input_dir, exclude_names, exclude_paths)
     tree_text = "\n".join(tree_lines)
-    story.append(Preformatted(tree_text, code_style))
+    story.append(Preformatted(safe_nfc(tree_text), code_style))
     story.append(Spacer(1, 25))
     
     # === PHẦN 2: NỘI DUNG CHI TIẾT CÁC FILE ===
-    story.append(Paragraph("=== PHẦN 2: NỘI DUNG CÁC FILE ===", title_style))
+    story.append(Paragraph(safe_nfc("=== PHẦN 2: NỘI DUNG CÁC FILE ==="), title_style))
     story.append(Spacer(1, 10))
     
     for root, dirs, files in os.walk(input_dir):
@@ -134,24 +141,20 @@ def create_pdf(input_dir, output_pdf, exclude_names, exclude_paths):
             relative_path = os.path.relpath(file_path, input_dir)
             
             if is_text_file(file_path):
-                story.append(Paragraph(f"📄 File: {relative_path}", file_header_style))
+                story.append(Paragraph(safe_nfc(f"📄 File: {relative_path}"), file_header_style))
                 try:
-                    # Đọc file theo từng dòng thay vì đọc toàn bộ text liền mạch
                     with open(file_path, 'r', encoding='utf-8', errors='replace') as f:
                         lines = f.readlines()
                     
-                    # Tiến hành đánh số từng dòng kèm ký tự phân tách '|'
                     numbered_lines = []
                     for idx, line in enumerate(lines, start=1):
-                        # Loại bỏ ký tự xuống dòng thừa ở cuối mỗi dòng gốc để tránh double newline
                         cleaned_line = line.rstrip('\r\n')
-                        # Định dạng lề số dòng rộng 4 ký tự (hỗ trợ tối đa file 9999 dòng)
                         numbered_lines.append(f"{idx:4d} | {cleaned_line}")
                     
                     content = "\n".join(numbered_lines)
-                    story.append(Preformatted(content, code_style))
+                    story.append(Preformatted(safe_nfc(content), code_style))
                 except Exception as e:
-                    story.append(Preformatted(f"[Lỗi không thể đọc file: {str(e)}]", code_style))
+                    story.append(Preformatted(safe_nfc(f"[Lỗi không thể đọc file: {str(e)}]"), code_style))
                 story.append(Spacer(1, 10))
                 
     doc.build(story)
