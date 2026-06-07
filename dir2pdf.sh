@@ -17,7 +17,7 @@ echo "🚫 Danh sách loại trừ: node_modules, .shopify, package-lock.json"
 echo "--------------------------------------------------"
 
 # 3. Chạy lệnh Docker và thay thế tên file bằng biến
-docker exec -it dir2pdf_app_core .venv/bin/python3 dir2pdf /input_dir "$OUTPUT_FILE" -e node_modules .shopify package-lock.json
+docker exec -it dir2pdf_app_core .venv/bin/python3 dir2pdf.py /input_dir "$OUTPUT_FILE" -e node_modules .shopify package-lock.json
 
 # 4. Kiểm tra trạng thái lệnh vừa chạy
 if [ $? -eq 0 ]; then
